@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Student Dashboard | Smart Study</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            background: #f5f7ff;
+            font-family: Arial, sans-serif;
+            color: #1e293b;
+        }
+
+        .navbar {
+            background: #4f46e5;
+        }
+
+        .navbar-brand {
+            font-size: 23px;
+            font-weight: bold;
+        }
+
+        .dashboard-heading {
+            font-weight: bold;
+            color: #1e293b;
+        }
+
+        .profile-card,
+        .subject-card,
+        .material-card,
+        .quiz-card,
+        .performance-card {
+            border: none;
+            border-radius: 15px;
+            background: white;
+            transition: 0.3s;
+        }
+
+        .subject-card:hover,
+        .material-card:hover,
+        .quiz-card:hover,
+        .performance-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12) !important;
+        }
+
+        .section-title {
+            font-weight: bold;
+            color: #1e293b;
+        }
+
+        .subject-link {
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .btn-primary {
+            background: #4f46e5;
+            border-color: #4f46e5;
+        }
+
+        .btn-primary:hover {
+            background: #4338ca;
+            border-color: #4338ca;
+        }
+
+        .badge {
+            padding: 8px 12px;
+        }
+
+        .profile-label {
+            color: #64748b;
+        }
+
+        .performance-number {
+            font-size: 32px;
+            font-weight: bold;
+        }
+
+        .performance-icon {
+            font-size: 28px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+
+        .planner-btn {
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar navbar-dark">
+        <div class="container">
+
+            <a class="navbar-brand" href="{% url 'home' %}">
+                Smart Study
+            </a>
+
+            <div class="d-flex gap-2 flex-wrap">
+
+                <!-- STUDY PLANNER -->
+                <a href="{% url 'study_planner' %}"
+                   class="btn btn-light planner-btn">
+                    📅 Study Planner
+                </a>
+
+                <!-- LOGOUT -->
+                <a href="{% url 'logout' %}"
+                   class="btn btn-outline-light">
+                    Logout
+                </a>
+
+            </div>
+
+        </div>
+    </nav>
+
+
+    <!-- DASHBOARD CONTENT -->
+    <div class="container py-5">
+
+        <!-- WELCOME SECTION -->
+        <div class="mb-4">
+
+            <h2 class="dashboard-heading">
+                Welcome, {{ request.user.first_name }}!
+            </h2>
+
+            <p class="text-muted">
+                Your Student Dashboard
+            </p>
+
+        </div>
+
+
+        <!-- STUDENT PROFILE -->
+        <div class="card profile-card shadow-sm mt-4">
+
+            <div class="card-body p-4">
+
+                <h4 class="section-title mb-3">
+                    Student Profile
+                </h4>
+
+                <p>
+                    <strong class="profile-label">Name:</strong>
+                    {{ request.user.first_name }}
+                    {{ request.user.last_name }}
+                </p>
+
+                <p>
+                    <strong class="profile-label">Username:</strong>
+                    {{ request.user.username }}
+                </p>
+
+                <p>
+                    <strong class="profile-label">Email:</strong>
+                    {{ request.user.email }}
+                </p>
+
+                <p>
+                    <strong class="profile-label">Mobile:</strong>
+                    {{ profile.mobile }}
+                </p>
+
+                <p class="mb-0">
+                    <strong class="profile-label">Class:</strong>
+                    {{ profile.get_student_class_display }}
+                </p>
+
+            </div>
+        </div>
+
+
+        <!-- MY PERFORMANCE -->
+        <div class="mt-5">
+
+            <h3 class="section-title mb-4">
+                My Performance
+            </h3>
+
+            <div class="row">
+
+                <!-- TOTAL ATTEMPTS -->
+                <div class="col-md-4 mb-3">
+
+                    <div class="card performance-card shadow-sm h-100">
+
+                        <div class="card-body p-4">
+
+                            <div class="performance-icon mb-3">
+                                📝
+                            </div>
+
+                            <h6 class="text-muted">
+                                Total Quizzes Attempted
+                            </h6>
+
+                            <div class="performance-number text-primary">
+                                {{ total_attempts }}
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- AVERAGE PERCENTAGE -->
+                <div class="col-md-4 mb-3">
+
+                    <div class="card performance-card shadow-sm h-100">
+
+                        <div class="card-body p-4">
+
+                            <div class="performance-icon mb-3">
+                                📊
+                            </div>
+
+                            <h6 class="text-muted">
+                                Average Percentage
+                            </h6>
+
+                            <div class="performance-number text-success">
+                                {{ average_percentage }}%
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- HIGHEST PERCENTAGE -->
+                <div class="col-md-4 mb-3">
+
+                    <div class="card performance-card shadow-sm h-100">
+
+                        <div class="card-body p-4">
+
+                            <div class="performance-icon mb-3">
+                                🏆
+                            </div>
+
+                            <h6 class="text-muted">
+                                Highest Percentage
+                            </h6>
+
+                            <div class="performance-number text-warning">
+                                {{ highest_percentage }}%
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- PERFORMANCE CHART -->
+        <div class="card shadow-sm border-0 rounded-4 mt-4 mb-4">
+
+            <div class="card-body p-4">
+
+                <h4 class="fw-bold mb-3">
+                    My Performance Progress
+                </h4>
+
+                <p class="text-muted">
+                    Track your quiz percentage over time.
+                </p>
+
+                {% if attempts %}
+
+                    <div class="chart-container">
+                        <canvas id="performanceChart"></canvas>
+                    </div>
+
+                {% else %}
+
+                    <div class="text-center py-5">
+                        <h5 class="text-muted">
+                            No Performance Data Yet
+                        </h5>
+
+                        <p class="text-muted mb-0">
+                            Attempt a quiz to see your performance chart.
+                        </p>
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+
+        <!-- SAFE CHART DATA -->
+        {{ chart_labels|json_script:"chart-labels" }}
+        {{ chart_percentages|json_script:"chart-percentages" }}
+
+
+        <!-- MY SUBJECTS -->
+        <div class="mt-5">
+
+            <h3 class="section-title mb-4">
+                My Subjects
+            </h3>
+
+            <div class="row">
+
+                {% for subject in subjects %}
+
+                    <div class="col-md-4 col-sm-6 mb-4">
+
+                        <a href="{% url 'subject_detail' subject.id %}"
+                           class="subject-link">
+
+                            <div class="card subject-card shadow-sm h-100">
+
+                                <div class="card-body p-4">
+
+                                    <h5 class="text-primary fw-bold">
+                                        {{ subject.name }}
+                                    </h5>
+
+                                    <p class="text-muted">
+                                        Start learning this subject.
+                                    </p>
+
+                                    <span class="badge bg-primary">
+                                        Class {{ subject.student_class }}
+                                    </span>
+
+                                </div>
+
+                            </div>
+
+                        </a>
+
+                    </div>
+
+                {% empty %}
+
+                    <div class="col-12">
+                        <p>No subjects available for your class.</p>
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        </div>
+
+
+        <!-- STUDY MATERIALS -->
+        <div class="mt-5 mb-5">
+
+            <h3 class="section-title mb-4">
+                Study Materials
+            </h3>
+
+            <div class="row">
+
+                {% for material in materials %}
+
+                    <div class="col-md-4 col-sm-6 mb-4">
+
+                        <div class="card material-card shadow-sm h-100">
+
+                            <div class="card-body p-4">
+
+                                <h5 class="fw-bold">
+                                    {{ material.title }}
+                                </h5>
+
+                                <p class="text-muted">
+                                    {{ material.subject.name }}
+                                    - Class {{ material.subject.student_class }}
+                                </p>
+
+                                <p>
+                                    {{ material.description|default:"Study Notes" }}
+                                </p>
+
+                                <div class="d-flex flex-wrap gap-2">
+
+                                    {% if material.file %}
+
+                                        <a href="{{ material.file.url }}"
+                                           target="_blank"
+                                           class="btn btn-primary btn-sm">
+                                            Open PDF
+                                        </a>
+
+                                        <a href="{{ material.file.url }}"
+                                           download
+                                           class="btn btn-outline-primary btn-sm">
+                                            Download
+                                        </a>
+
+                                    {% endif %}
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                {% empty %}
+
+                    <div class="col-12">
+                        <p>
+                            No study materials available for your class yet.
+                        </p>
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        </div>
+
+
+        <!-- ONLINE QUIZZES -->
+        <div class="mt-5 mb-5">
+
+            <h3 class="section-title mb-4">
+                Online Quizzes
+            </h3>
+
+            <div class="row">
+
+                {% for quiz in quizzes %}
+
+                    <div class="col-md-4 col-sm-6 mb-4">
+
+                        <div class="card quiz-card shadow-sm h-100">
+
+                            <div class="card-body p-4">
+
+                                <h5 class="text-primary fw-bold">
+                                    {{ quiz.title }}
+                                </h5>
+
+                                <p class="text-muted">
+                                    Subject: {{ quiz.subject.name }}
+                                </p>
+
+                                <p>
+                                    {{ quiz.description|default:"Test your knowledge." }}
+                                </p>
+
+                                <a href="{% url 'quiz_list' %}"
+                                   class="btn btn-primary btn-sm">
+                                    View Quizzes
+                                </a>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                {% empty %}
+
+                    <div class="col-12">
+
+                        <div class="alert alert-info">
+                            No quizzes available for your class yet.
+                        </div>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        </div>
+
+
+        <!-- RECENT QUIZ ATTEMPTS -->
+        <div class="mt-5 mb-5">
+
+            <h3 class="section-title mb-4">
+                Recent Quiz Attempts
+            </h3>
+
+            <div class="card border-0 shadow-sm rounded-4">
+
+                <div class="card-body p-4">
+
+                    {% for attempt in attempts %}
+
+                        <div class="d-flex justify-content-between align-items-center
+                                    flex-wrap border-bottom py-3">
+
+                            <div>
+
+                                <h6 class="fw-bold mb-1">
+                                    {{ attempt.quiz.title }}
+                                </h6>
+
+                                <small class="text-muted">
+                                    {{ attempt.attempted_at|date:"d M Y, h:i A" }}
+                                </small>
+
+                            </div>
+
+                            <div class="text-end">
+
+                                <span class="badge bg-success">
+                                    {{ attempt.score }} / {{ attempt.total_marks }}
+                                </span>
+
+                                <div class="mt-2">
+
+                                    <a href="{% url 'quiz_result' attempt.id %}"
+                                       class="btn btn-outline-primary btn-sm">
+                                        View Result
+                                    </a>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    {% empty %}
+
+                        <p class="text-muted mb-0">
+                            You have not attempted any quizzes yet.
+                        </p>
+
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- CHART.JS SCRIPT -->
+    <script>
+        const chartElement = document.getElementById("performanceChart");
+
+        if (chartElement) {
+
+            const labels = JSON.parse(
+                document.getElementById("chart-labels").textContent
+            );
+
+            const percentages = JSON.parse(
+                document.getElementById("chart-percentages").textContent
+            );
+
+            new Chart(chartElement, {
+
+                type: "line",
+
+                data: {
+                    labels: labels,
+
+                    datasets: [{
+                        label: "Quiz Percentage",
+
+                        data: percentages,
+
+                        borderColor: "#4f46e5",
+
+                        backgroundColor: "rgba(79, 70, 229, 0.12)",
+
+                        pointBackgroundColor: "#4f46e5",
+
+                        pointRadius: 5,
+
+                        pointHoverRadius: 7,
+
+                        borderWidth: 3,
+
+                        tension: 0.3,
+
+                        fill: true
+                    }]
+                },
+
+                options: {
+
+                    responsive: true,
+
+                    maintainAspectRatio: false,
+
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: "top"
+                        }
+                    },
+
+                    scales: {
+
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+
+                            title: {
+                                display: true,
+                                text: "Percentage (%)"
+                            }
+                        },
+
+                        x: {
+                            title: {
+                                display: true,
+                                text: "Quizzes"
+                            }
+                        }
+
+                    }
+
+                }
+
+            });
+
+        }
+    </script>
+
+
+    <!-- BOOTSTRAP JAVASCRIPT -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js">
+    </script>
+
+</body>
+</html>
